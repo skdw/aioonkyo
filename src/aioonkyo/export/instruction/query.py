@@ -19,6 +19,7 @@ from ...instruction import (
     NetTrackQuery as NetTrack,
     PowerQuery as Power,
     TemperatureQuery as Temperature,
+    TemporaryChannelLevelQuery as TemporaryChannelLevel,
     ToneQuery as Tone,
     TunerPresetQuery as TunerPreset,
     VideoInformationQuery as VideoInformation,

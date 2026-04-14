@@ -10,6 +10,7 @@ from ...instruction import (
     NetOperationCommand as NetOperation,
     NetTimeSeekCommand as NetTimeSeek,
     PowerCommand as Power,
+    TemporaryChannelLevelCommand as TemporaryChannelLevel,
     ToneCommand as Tone,
     TunerPresetCommand as TunerPreset,
     TVOperationCommand as TVOperation,
