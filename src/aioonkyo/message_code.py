@@ -43,6 +43,12 @@ class Kind(Enum):
     NET_ALBUM = auto()
     NET_TITLE = auto()
     NET_JACKET_ART = auto()
+    NET_MENU = auto()
+    NET_TIME = auto()
+    NET_CONTROL = auto()
+    NET_PLAY_STATUS = auto()
+    NET_TRACK = auto()
+    NET_TIME_SEEK = auto()
 
     def __repr__(self) -> str:
         return str(self)
@@ -150,6 +156,12 @@ class Code(CodeBase):
     NAL = Kind.NET_ALBUM, Zone.DOCK
     NTI = Kind.NET_TITLE, Zone.DOCK
     NJA = Kind.NET_JACKET_ART, Zone.DOCK
+    NMS = Kind.NET_MENU, Zone.DOCK
+    NTM = Kind.NET_TIME, Zone.DOCK
+    NTC = Kind.NET_CONTROL, Zone.DOCK
+    NST = Kind.NET_PLAY_STATUS, Zone.DOCK
+    NTR = Kind.NET_TRACK, Zone.DOCK
+    NTS = Kind.NET_TIME_SEEK, Zone.DOCK
 
 
 __all__ = [

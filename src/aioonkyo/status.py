@@ -18,10 +18,10 @@ from .parameter import (
     ParamNumeric,
     PowerParam,
     TemperatureParam,
+    TemporaryChannelLevelNumeric,
     ToneParam,
     TunerPresetParam,
     VolumeParamNumeric,
-    TemporaryChannelLevelNumeric,
 )
 
 
@@ -221,7 +221,10 @@ class _TemporaryChannelLevelStatus(_KnownStatus):
         if len(parameter) != 13 * 3:
             raise ValueError(f"Incorrect number of values in {cls.__name__}")
 
-        values = (TemporaryChannelLevelNumeric.parse(parameter[i : i + 3]) for i in range(0, len(parameter), 3))
+        values = (
+            TemporaryChannelLevelNumeric.parse(parameter[i : i + 3])
+            for i in range(0, len(parameter), 3)
+        )
 
         self = cls(code, parameter, *values)
         self._validate()
@@ -434,6 +437,115 @@ class NetTitleStatus(_StringStatus):
     kind: ClassVar[Kind] = Kind.NET_TITLE
 
 
+class NetMenuStatus(_StringStatus):
+    kind: ClassVar[Kind] = Kind.NET_MENU
+
+    _services: ClassVar[dict[str, str]] = {
+        "00": "Music Server (DLNA)",
+        "01": "My Favorite",
+        "02": "vTuner",
+        "03": "SiriusXM",
+        "04": "Pandora",
+        "05": "Rhapsody",
+        "06": "Last.fm",
+        "07": "Napster",
+        "08": "Slacker",
+        "09": "Mediafly",
+        "0A": "Spotify",
+        "0B": "AUPEO!",
+        "0C": "radiko",
+        "0D": "e-onkyo",
+        "0E": "TuneIn",
+        "0F": "MP3tunes",
+        "10": "Simfy",
+        "11": "Home Media",
+        "12": "Deezer",
+        "13": "iHeartRadio",
+        "18": "AirPlay",
+        "1A": "Onkyo Music",
+        "1B": "TIDAL",
+        "41": "FireConnect",
+        "F0": "USB (Front)",
+        "F1": "USB (Rear)",
+        "F2": "Internet Radio",
+        "F3": "NET",
+        "F4": "Bluetooth",
+    }
+
+    @property
+    def service_code(self) -> str | None:
+        """Return the two-character service code reported by NMS."""
+        return self.value[-2:].upper() if len(self.value) >= 9 else None
+
+    @property
+    def service(self) -> str | None:
+        """Return the known service name reported by NMS."""
+        service_code = self.service_code
+        if service_code is None:
+            return None
+        return self._services.get(service_code)
+
+
+class NetTimeStatus(_StringStatus):
+    kind: ClassVar[Kind] = Kind.NET_TIME
+
+    @property
+    def elapsed_time(self) -> str | None:
+        """Return the elapsed playback time from the NTM response."""
+        return self.value.split("/", maxsplit=1)[0] if "/" in self.value else None
+
+    @property
+    def track_time(self) -> str | None:
+        """Return the total track time from the NTM response."""
+        return self.value.split("/", maxsplit=1)[1] if "/" in self.value else None
+
+
+class NetPlayStatus(_StringStatus):
+    kind: ClassVar[Kind] = Kind.NET_PLAY_STATUS
+
+    @property
+    def playback_state(self) -> str | None:
+        """Return the current NET/USB playback state."""
+        return {
+            "S": "stopped",
+            "P": "playing",
+            "p": "paused",
+            "F": "fast_forward",
+            "R": "rewinding",
+            "E": "ended",
+        }.get(self.value[:1])
+
+    @property
+    def repeat_mode(self) -> str | None:
+        """Return the current NET/USB repeat mode."""
+        return {"-": "off", "R": "all", "F": "folder", "1": "one"}.get(
+            self.value[1:2]
+        )
+
+    @property
+    def shuffle_mode(self) -> str | None:
+        """Return the current NET/USB shuffle mode."""
+        return {"-": "off", "S": "all", "A": "album", "F": "folder"}.get(
+            self.value[2:3]
+        )
+
+
+class NetTrackStatus(_StringStatus):
+    kind: ClassVar[Kind] = Kind.NET_TRACK
+
+    @property
+    def track_number(self) -> int | None:
+        """Return the current track number, if known."""
+        current, _, _ = self.value.partition("/")
+        return int(current) if current.isdigit() else None
+
+    @property
+    def total_tracks(self) -> int | None:
+        """Return the total number of tracks, if known."""
+        _, separator, total = self.value.partition("/")
+        return int(total) if separator and total.isdigit() else None
+
+
 @dataclass
 class NetJacketArtStatus(_KnownStatus):
     kind: ClassVar[Kind] = Kind.NET_JACKET_ART
@@ -443,6 +555,15 @@ class NetJacketArtStatus(_KnownStatus):
     data: str
 
     __match_args__ = ("image_type", "packet_flag", "data")
+
+    @property
+    def media_image_url(self) -> str | None:
+        """Return the jacket-art URL when NJA reports a URL image."""
+        if self.image_type != 2 or not self.data.startswith(
+            ("http://", "https://")
+        ):
+            return None
+        return self.data
 
     @classmethod
     def parse(cls, code: Code, parameter: bytes) -> Self:
@@ -506,6 +627,10 @@ type ValidStatus = (
     | NetArtistStatus
     | NetAlbumStatus
     | NetTitleStatus
+    | NetMenuStatus
+    | NetTimeStatus
+    | NetPlayStatus
+    | NetTrackStatus
     | NetJacketArtStatus
 )
 

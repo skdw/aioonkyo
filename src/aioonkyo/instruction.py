@@ -1,6 +1,7 @@
 """Instruction messages."""
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import ClassVar, TypeAlias, Unpack
 
 from .message import CheckParamZonesMixin, KnownMessage, RawMessage, ValidateKwargs
@@ -10,14 +11,16 @@ from .parameter import (
     InputSourceParam,
     ListeningModeParam,
     MutingParam,
+    NetControlParam,
+    NetJacketArtParam,
     ParamEnum,
     PowerParam,
+    TemporaryChannelLevelNumeric,
     ToneParam,
     TunerPresetParam,
     TVOperationParam,
     VolumeParamEnum,
     VolumeParamNumeric,
-    TemporaryChannelLevelNumeric,
 )
 
 
@@ -145,8 +148,33 @@ class NetTitleQuery(_DockZoneInstructionMixin, _Query):
 
 
 @dataclass
+class NetMenuQuery(_DockZoneInstructionMixin, _Query):
+    kind: ClassVar[Kind] = Kind.NET_MENU
+
+
+@dataclass
+class NetTimeQuery(_DockZoneInstructionMixin, _Query):
+    kind: ClassVar[Kind] = Kind.NET_TIME
+
+
+@dataclass
 class NetJacketArtQuery(_DockZoneInstructionMixin, _Query):
     kind: ClassVar[Kind] = Kind.NET_JACKET_ART
+
+
+@dataclass
+class NetJacketArtJPEGQuery(NetJacketArtQuery):
+    parameter: bytes = field(init=False, repr=False, default=b"REQ")
+
+
+@dataclass
+class NetPlayStatusQuery(_DockZoneInstructionMixin, _Query):
+    kind: ClassVar[Kind] = Kind.NET_PLAY_STATUS
+
+
+@dataclass
+class NetTrackQuery(_DockZoneInstructionMixin, _Query):
+    kind: ClassVar[Kind] = Kind.NET_TRACK
 
 
 @dataclass
@@ -170,6 +198,46 @@ class PowerCommand(_ParamCommand[PowerParam]):
 class MutingCommand(_ParamCommand[MutingParam]):
     kind: ClassVar[Kind] = Kind.MUTING
     Param: TypeAlias = MutingParam
+
+
+@dataclass
+class _NetControlCommand(_DockZoneInstructionMixin, _ParamCommand[NetControlParam]):
+    kind: ClassVar[Kind] = Kind.NET_CONTROL
+
+
+class NetControlCommand(_NetControlCommand):
+    Param: TypeAlias = NetControlParam
+
+
+@dataclass
+class _NetJacketArtCommand(_DockZoneInstructionMixin, _ParamCommand[NetJacketArtParam]):
+    kind: ClassVar[Kind] = Kind.NET_JACKET_ART
+
+
+class NetJacketArtCommand(_NetJacketArtCommand):
+    Param: TypeAlias = NetJacketArtParam
+
+
+@dataclass
+class NetTimeSeekCommand(_DockZoneInstructionMixin, _Instruction):
+    kind: ClassVar[Kind] = Kind.NET_TIME_SEEK
+
+    time: timedelta
+    parameter: bytes = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        total_seconds = int(self.time.total_seconds())
+        if not timedelta(0) <= self.time <= timedelta(seconds=359_999):
+            raise ValueError("Seek time must be between 0 and 99:59:59")
+
+        hours, remainder = divmod(total_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        if hours:
+            time_value = f"{hours:02}:{minutes:02}:{seconds:02}"
+        else:
+            time_value = f"{minutes:02}:{seconds:02}"
+        self.parameter = time_value.encode("ascii")
+        self._validate()
 
 
 class InputSourceCommand(CheckParamZonesMixin, _ParamCommand[InputSourceParam]):
@@ -361,11 +429,18 @@ type KnownQuery = (
     | NetAlbumQuery
     | NetTitleQuery
     | NetJacketArtQuery
+    | NetJacketArtJPEGQuery
+    | NetMenuQuery
+    | NetTimeQuery
+    | NetPlayStatusQuery
+    | NetTrackQuery
 )
 
 type KnownCommand = (
     PowerCommand
     | MutingCommand
+    | NetControlCommand
+    | NetJacketArtCommand
     | InputSourceCommand
     | ListeningModeCommand
     | HDMIOutputCommand
@@ -375,6 +450,7 @@ type KnownCommand = (
     | ToneCommand
     | ChannelMutingCommand
     | TemporaryChannelLevelCommand
+    | NetTimeSeekCommand
 )
 
 type KnownInstruction = KnownQuery | KnownCommand

@@ -142,6 +142,47 @@ class VolumeParamEnum(ParamEnum):
     DOWN1 = "DOWN1", ParamEnumSettings("DOWN 1")
 
 
+class NetControlParam(ParamEnum):
+    """NET/USB remote-control operations."""
+
+    PLAY = "PLAY"
+    STOP = "STOP"
+    PAUSE = "PAUSE"
+    PLAY_PAUSE = "P/P"
+    TRACK_UP = "TRUP"
+    TRACK_DOWN = "TRDN"
+    FAST_FORWARD = "FF"
+    REWIND = "REW"
+    REPEAT = "REPEAT"
+    RANDOM = "RANDOM"
+    REPEAT_SHUFFLE = "REP/SHF"
+    DISPLAY = "DISPLAY"
+    ALBUM = "ALBUM"
+    ARTIST = "ARTIST"
+    GENRE = "GENRE"
+    PLAYLIST = "PLAYLIST"
+    RIGHT = "RIGHT"
+    LEFT = "LEFT"
+    UP = "UP"
+    DOWN = "DOWN"
+    SELECT = "SELECT"
+    MENU = "MENU"
+    TOP = "TOP"
+    RETURN = "RETURN"
+    LIST = "LIST"
+    MEMORY = "MEMORY"
+
+
+class NetJacketArtParam(ParamEnum):
+    """NET/USB jacket-art output controls."""
+
+    DISABLE = "DIS"
+    ENABLE = "ENA"
+    BITMAP = "BMP"
+    LINK = "LINK"
+    UP = "UP"
+
+
 class InputSourceParam(ParamEnum):
     VIDEO1_DVR_VCR_STB = "00", ParamEnumSettings(("VIDEO1", "VCR/DVR", "STB/DVR"))
     VIDEO1 = DVR = VCR = STB = VIDEO1_DVR_VCR_STB[0]
