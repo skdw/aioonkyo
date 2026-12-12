@@ -165,6 +165,8 @@ class TestNetPlayback(unittest.TestCase):
             (b"M0000S100", True, True, "00"),
             (b"m0000S100", True, True, "00"),
             (b"XXXXXX1F0", False, False, "F0"),
+            # Spotify Connect reports different seek flags on the VSX-LX303 and TX-NR6050.
+            (b"xxxxxS10a", False, True, "0A"),
             (b"xxxxxx10a", False, False, "0A"),
             (b"mxxxx?x1E", True, None, "1E"),
             (b"xxxxxx1xx", False, False, None),
@@ -190,6 +192,7 @@ class TestNetPlayback(unittest.TestCase):
             (b"10FFD8", NetArtType.JPEG, NetArtPacket.START, b"FFD8", None),
             (b"0242", NetArtType.BMP, NetArtPacket.END, b"42", None),
             (b"20" + url, NetArtType.URL, NetArtPacket.START, url, None),
+            (b"LINK", None, None, b"LINK", None),
             (b"LINK\x1a\n\n", None, None, b"LINK", None),
         ):
             with self.subTest(parameter=parameter):
@@ -217,7 +220,12 @@ class TestNetPlayback(unittest.TestCase):
 
     def test_time_seek(self) -> None:
         """Seek with an hh:mm:ss position and reject positions NTS cannot express."""
-        for position, payload in ((0, b"00:00:00"), (3723, b"01:02:03"), (359999, b"99:59:59")):
+        for position, payload in (
+            (0, b"00:00:00"),
+            (30, b"00:00:30"),  # The VSX-LX303 ignores mm:ss even for short seeks.
+            (3723, b"01:02:03"),
+            (359999, b"99:59:59"),
+        ):
             with self.subTest(position=position):
                 frame = EISCPPacket.from_instruction_message(command.NetTimeSeek(position))
                 self.assertEqual(frame.raw, _packet(b"!1NTS" + payload + b"\r\n"))

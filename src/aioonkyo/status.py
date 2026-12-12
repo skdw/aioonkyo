@@ -489,7 +489,11 @@ def _net_menu_flag(value: bytes, enabled: bytes) -> bool | None:
 
 @dataclass
 class NetMenuStatus(_KnownStatus):
-    """Menu status ("maabbstii"): track menu, icons, Time Seek, time display, service."""
+    """Menu status ("maabbstii"): track menu, icons, Time Seek, time display, service.
+
+    Use the receiver's current `seek` flag. Receivers can report different seek
+    capabilities for the same service.
+    """
 
     kind: ClassVar[Kind] = Kind.NET_MENU
 
@@ -532,7 +536,13 @@ class NetJacketArtStatus(_KnownStatus):
 
     @property
     def url(self) -> str | None:
-        """Return the art URL, if this report carries one."""
+        """Return the art URL, if this report carries one.
+
+        Some receivers reuse the URL across tracks and briefly serve the previous
+        image after a track change. Clients can compare the image digest with the
+        previous one and retry briefly if unchanged. Limit retries because tracks
+        on the same album may share artwork.
+        """
         if self.image_type is not NetArtType.URL or self.packet is not NetArtPacket.SINGLE:
             return None
         url = self.data.decode("utf-8", "replace")
